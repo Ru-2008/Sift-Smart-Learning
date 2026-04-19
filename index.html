@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sift – Smart Learning</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link active">Home</a>
+        <a href="workspace.html" class="nav-link">Workspace</a>
+        <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="hero">
+      <div class="container hero-inner">
+        <p class="eyebrow">Smart learning, locally yours</p>
+        <h1>Sift – Smart Learning Website</h1>
+        <p class="tagline">
+          Read deeply, summarize clearly, memorize faster, and stay in flow — all in your browser, with your data staying on your device.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="workspace.html">Start Now</a>
+          <a class="btn btn-ghost" href="#features">Explore features</a>
+        </div>
+      </div>
+      <div class="hero-glow" aria-hidden="true"></div>
+    </section>
+
+    <section id="features" class="features">
+      <div class="container">
+        <header class="section-head">
+          <h2>Everything you need to learn smarter</h2>
+          <p>Built like a calm SaaS product — fast, focused, and distraction-free.</p>
+        </header>
+        <div class="feature-grid">
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">📄</div>
+            <h3>Readable workspace</h3>
+            <p>Paste articles or notes and work from one clean surface designed for comprehension.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">✨</div>
+            <h3>Instant summaries</h3>
+            <p>Turn walls of text into tight bullet takeaways using lightweight, transparent heuristics.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">🃏</div>
+            <h3>Flashcards on demand</h3>
+            <p>Generate question-and-answer cards from patterns in your text, then review with flip animations.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">⏱️</div>
+            <h3>Focus timer</h3>
+            <p>A Pomodoro-style session runner with clear status, pause, reset, and a subtle progress ring.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">💾</div>
+            <h3>Local-first storage</h3>
+            <p>Summaries and flashcards persist in <code>localStorage</code> — no accounts, no servers.</p>
+          </article>
+          <article class="feature-card">
+            <div class="feature-icon" aria-hidden="true">🌗</div>
+            <h3>Light &amp; dark</h3>
+            <p>Comfortable reading in any lighting, with a theme toggle that remembers your preference.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="cta-band">
+      <div class="container cta-inner">
+        <div>
+          <h2>Ready to sift signal from noise?</h2>
+          <p>Open the workspace and paste your first article in under a minute.</p>
+        </div>
+        <a class="btn btn-primary" href="workspace.html">Open workspace</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>&copy; <span id="year"></span> Sift. Runs fully offline in your browser.</span>
+      <span class="footer-links">
+        <a href="notes.html">Notes</a>
+        <a href="focus.html">Focus</a>
+      </span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    document.getElementById("year").textContent = new Date().getFullYear();
+    document.querySelectorAll('a[href^="#"]').forEach(function (anchor) {
+      anchor.addEventListener("click", function (e) {
+        var id = this.getAttribute("href").slice(1);
+        var el = document.getElementById(id);
+        if (!el) return;
+        e.preventDefault();
+        el.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    });
+  </script>
+</body>
+</html>

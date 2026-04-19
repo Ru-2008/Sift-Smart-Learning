@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Workspace – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="workspace.html" class="nav-link active">Workspace</a>
+        <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-workspace">
+    <div class="container workspace-layout">
+      <header class="page-head">
+        <h1>Workspace</h1>
+        <p>Paste text, generate a summary and flashcards, then save everything locally.</p>
+      </header>
+
+      <section class="panel">
+        <label class="field-label" for="sourceText">Source text</label>
+        <div class="toolbar toolbar--api">
+          <input
+            type="text"
+            id="topicInput"
+            class="input"
+            placeholder="Enter topic (e.g., Artificial Intelligence)"
+            aria-label="Wikipedia topic"
+          />
+          <button type="button" class="btn btn-secondary" id="btnWiki">Fetch from Wikipedia</button>
+          <button type="button" class="btn btn-secondary" id="btnQuote">Generate Demo Content</button>
+          <button type="button" class="btn btn-ghost" id="btnClearText">Clear</button>
+        </div>
+        <p class="hint" id="fetchHint" role="status" aria-live="polite"></p>
+        <textarea id="sourceText" class="textarea" rows="14" placeholder="Paste an article, lecture notes, or any study material here…"></textarea>
+        <div class="toolbar">
+          <button type="button" class="btn btn-primary" id="btnSummary">Generate Summary</button>
+          <button type="button" class="btn btn-secondary" id="btnFlashcards">Generate Flashcards</button>
+          <button type="button" class="btn btn-ghost" id="btnSaveAll">Save summary &amp; cards</button>
+        </div>
+        <div class="toolbar toolbar--secondary">
+          <button type="button" class="btn btn-secondary" id="btnDlSummary">Download Summary</button>
+          <button type="button" class="btn btn-secondary" id="btnDlFlashcards">Download Flashcards</button>
+        </div>
+        <p class="hint" id="saveHint" role="status" aria-live="polite"></p>
+      </section>
+
+      <div class="workspace-columns">
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Summary</h2>
+            <span class="badge" id="summaryBadge">Idle</span>
+          </div>
+          <div class="loading-overlay" id="summaryLoading" hidden>
+            <div class="spinner" aria-hidden="true"></div>
+            <p>Sifting sentences…</p>
+          </div>
+          <ul class="bullet-list" id="summaryList" aria-live="polite"></ul>
+          <p class="empty-state" id="summaryEmpty">No summary yet. Paste text and tap “Generate Summary”.</p>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Flashcard preview</h2>
+            <span class="badge" id="flashBadge">0 cards</span>
+          </div>
+          <div class="preview-deck" id="previewDeck"></div>
+          <p class="empty-state" id="flashEmpty">No flashcards yet. Generate from your text to preview them here.</p>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Data is stored only in this browser via <code>localStorage</code>.</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/summary.js"></script>
+  <script src="js/flashcard.js"></script>
+  <script>
+    (function () {
+      var textEl = document.getElementById("sourceText");
+      var listEl = document.getElementById("summaryList");
+      var emptySum = document.getElementById("summaryEmpty");
+      var emptyFlash = document.getElementById("flashEmpty");
+      var previewDeck = document.getElementById("previewDeck");
+      var summaryBadge = document.getElementById("summaryBadge");
+      var flashBadge = document.getElementById("flashBadge");
+      var loading = document.getElementById("summaryLoading");
+      var saveHint = document.getElementById("saveHint");
+      var fetchHint = document.getElementById("fetchHint");
+      var topicInput = document.getElementById("topicInput");
+      var btnWiki = document.getElementById("btnWiki");
+      var btnQuote = document.getElementById("btnQuote");
+      var btnClearText = document.getElementById("btnClearText");
+
+      var currentBullets = [];
+      var currentCards = [];
+      var isSummaryLoading = false;
+
+      function setBadge(el, text) {
+        el.textContent = text;
+      }
+
+      function showLoading() {
+        isSummaryLoading = true;
+        loading.hidden = false;
+      }
+
+      function hideLoading() {
+        isSummaryLoading = false;
+        loading.hidden = true;
+      }
+
+      function setFetchState(isLoading, message, isError) {
+        btnWiki.disabled = isLoading;
+        btnQuote.disabled = isLoading;
+        btnClearText.disabled = isLoading;
+        fetchHint.textContent = message || "";
+        fetchHint.classList.toggle("hint--error", !!isError);
+      }
+
+      function animateTextareaLoad() {
+        textEl.classList.remove("content-loaded");
+        void textEl.offsetWidth;
+        textEl.classList.add("content-loaded");
+      }
+
+      function clearWorkspaceUi() {
+        textEl.value = "";
+        currentBullets = [];
+        currentCards = [];
+        listEl.innerHTML = "";
+        previewDeck.innerHTML = "";
+        emptySum.hidden = false;
+        emptyFlash.hidden = false;
+        setBadge(summaryBadge, "Idle");
+        setBadge(flashBadge, "0 cards");
+        hideLoading();
+      }
+
+      function renderSummary(bullets) {
+        listEl.innerHTML = "";
+        if (!bullets.length) {
+          emptySum.hidden = false;
+          return;
+        }
+        emptySum.hidden = true;
+        bullets.forEach(function (b) {
+          var li = document.createElement("li");
+          li.textContent = b;
+          listEl.appendChild(li);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      function renderPreview(cards) {
+        previewDeck.innerHTML = "";
+        flashBadge.textContent = cards.length + " card" + (cards.length === 1 ? "" : "s");
+        if (!cards.length) {
+          emptyFlash.hidden = false;
+          return;
+        }
+        emptyFlash.hidden = true;
+        cards.slice(0, 6).forEach(function (c) {
+          var wrap = document.createElement("div");
+          wrap.className = "mini-card";
+          wrap.innerHTML =
+            '<div class="mini-card-inner">' +
+              '<div class="mini-face mini-front"><span class="k">Q</span>' + escapeHtml(c.front) + "</div>" +
+              '<div class="mini-face mini-back"><span class="k">A</span>' + escapeHtml(c.back) + "</div>" +
+            "</div>";
+          wrap.addEventListener("click", function () {
+            wrap.classList.toggle("is-flipped");
+          });
+          previewDeck.appendChild(wrap);
+        });
+        if (cards.length > 6) {
+          var more = document.createElement("p");
+          more.className = "hint";
+          more.textContent = "Showing first 6 cards. Save to keep all " + cards.length + ".";
+          previewDeck.appendChild(more);
+        }
+      }
+
+      document.getElementById("btnSummary").addEventListener("click", function () {
+        var raw = textEl.value.trim();
+        if (isSummaryLoading) return;
+        if (!raw) {
+          setBadge(summaryBadge, "Needs text");
+          return;
+        }
+        showLoading();
+        setBadge(summaryBadge, "Working…");
+        window.setTimeout(function () {
+          try {
+            currentBullets = window.SiftSummary.generate(raw);
+            renderSummary(currentBullets);
+            setBadge(summaryBadge, "Ready");
+          } catch (err) {
+            setBadge(summaryBadge, "Error");
+            saveHint.textContent = "Could not generate summary.";
+          } finally {
+            hideLoading();
+          }
+        }, 450);
+      });
+
+      document.getElementById("btnFlashcards").addEventListener("click", function () {
+        var raw = textEl.value.trim();
+        if (!raw) {
+          setBadge(flashBadge, "Needs text");
+          return;
+        }
+        currentCards = window.SiftFlashcards.generateFromText(raw);
+        renderPreview(currentCards);
+      });
+
+      document.getElementById("btnSaveAll").addEventListener("click", function () {
+        var raw = textEl.value.trim();
+        if (!currentBullets.length && !currentCards.length) {
+          saveHint.textContent = "Generate a summary or flashcards before saving.";
+          return;
+        }
+        if (currentBullets.length) {
+          window.SiftStorage.appendSummary({
+            title: window.SiftSummary.titleFromText(raw || "Untitled note"),
+            bullets: currentBullets.slice()
+          });
+        }
+        if (currentCards.length) {
+          window.SiftStorage.mergeFlashcards(currentCards);
+        }
+        try {
+          localStorage.setItem("sift_workspace_draft", raw);
+        } catch (e) {}
+        saveHint.textContent = "Saved to this browser.";
+        window.setTimeout(function () {
+          saveHint.textContent = "";
+        }, 3200);
+      });
+
+      document.getElementById("btnDlSummary").addEventListener("click", function () {
+        var res = window.SiftDownload.downloadSummaryTxt(currentBullets);
+        if (!res.ok) {
+          saveHint.textContent = res.message || "Could not export summary.";
+          return;
+        }
+        saveHint.textContent = "Downloaded summary.txt.";
+        window.setTimeout(function () {
+          saveHint.textContent = "";
+        }, 2800);
+      });
+
+      btnWiki.addEventListener("click", async function () {
+        var topic = topicInput.value.trim();
+        if (!topic) {
+          setFetchState(false, "Enter a topic first.", true);
+          return;
+        }
+        try {
+          setFetchState(true, "Loading from Wikipedia...", false);
+          var extract = await window.SiftSummaryAPI.fetchWikipediaExtract(topic);
+          textEl.value = extract;
+          setFetchState(false, "Wikipedia content loaded.", false);
+          animateTextareaLoad();
+        } catch (err) {
+          setFetchState(false, err && err.message ? err.message : "Could not fetch topic.", true);
+        }
+      });
+
+      btnQuote.addEventListener("click", async function () {
+        try {
+          setFetchState(true, "Loading demo content...", false);
+          var quote = "";
+          try {
+            quote = await window.SiftSummaryAPI.fetchRandomQuote();
+          } catch (apiErr) {
+            // Keep the feature usable if network/API is unavailable.
+            quote = "Learning is not attained by chance; it must be sought for with ardor and attended to with diligence.";
+          }
+          textEl.value = quote;
+          setFetchState(false, "Demo content loaded.", false);
+          animateTextareaLoad();
+        } catch (err) {
+          setFetchState(false, err && err.message ? err.message : "Could not fetch quote.", true);
+        }
+      });
+
+      btnClearText.addEventListener("click", function () {
+        clearWorkspaceUi();
+        setFetchState(false, "Input cleared.", false);
+      });
+
+      document.getElementById("btnDlFlashcards").addEventListener("click", function () {
+        var res = window.SiftDownload.downloadFlashcardsJson();
+        if (!res.ok) {
+          saveHint.textContent = res.message || "Could not export flashcards.";
+          return;
+        }
+        saveHint.textContent = "Downloaded flashcards.json.";
+        window.setTimeout(function () {
+          saveHint.textContent = "";
+        }, 2800);
+      });
+
+      try {
+        var draft = localStorage.getItem("sift_workspace_draft");
+        if (draft) textEl.value = draft;
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>

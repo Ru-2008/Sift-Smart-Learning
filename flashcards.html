@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Flashcards – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="workspace.html" class="nav-link">Workspace</a>
+        <a href="flashcards.html" class="nav-link active">Flashcards</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-flash">
+    <div class="container flash-layout">
+      <header class="page-head">
+        <h1>Flashcards</h1>
+        <p>Review cards saved from your workspace. Click the card to flip.</p>
+      </header>
+
+      <section class="panel flash-panel">
+        <div class="flash-meta">
+          <span class="badge" id="counter">0 / 0</span>
+          <button type="button" class="btn btn-ghost btn-small" id="btnShuffle">Shuffle</button>
+        </div>
+
+        <div class="flip-scene" id="flipScene" aria-live="polite">
+          <p class="empty-state" id="emptyFlash">No flashcards saved yet. Generate some in the workspace.</p>
+        </div>
+
+        <div class="flash-controls">
+          <button type="button" class="btn btn-secondary" id="btnPrev">Previous</button>
+          <button type="button" class="btn btn-primary" id="btnFlip">Flip</button>
+          <button type="button" class="btn btn-secondary" id="btnNext">Next</button>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Tip: keyboard — Space to flip, ← → to navigate.</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/flashcard.js"></script>
+  <script>
+    (function () {
+      var scene = document.getElementById("flipScene");
+      var empty = document.getElementById("emptyFlash");
+      var counter = document.getElementById("counter");
+      var cards = [];
+      var index = 0;
+      var flipped = false;
+
+      function loadCards() {
+        cards = window.SiftStorage.getFlashcards();
+        index = 0;
+        flipped = false;
+        render();
+      }
+
+      function escape(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;");
+      }
+
+      function render() {
+        scene.innerHTML = "";
+        if (!cards.length) {
+          empty.hidden = false;
+          scene.appendChild(empty);
+          counter.textContent = "0 / 0";
+          return;
+        }
+        empty.hidden = true;
+        counter.textContent = index + 1 + " / " + cards.length;
+        var c = cards[index];
+        var wrap = document.createElement("div");
+        wrap.className = "flip-card" + (flipped ? " is-flipped" : "");
+        wrap.id = "activeFlip";
+        wrap.innerHTML =
+          '<div class="flip-card-inner">' +
+            '<div class="flip-face flip-front"><span class="k">Question</span><p>' + escape(c.front) + "</p></div>" +
+            '<div class="flip-face flip-back"><span class="k">Answer</span><p>' + escape(c.back) + "</p></div>" +
+          "</div>";
+        wrap.addEventListener("click", function () {
+          toggleFlip();
+        });
+        scene.appendChild(wrap);
+      }
+
+      function toggleFlip() {
+        if (!cards.length) return;
+        flipped = !flipped;
+        var el = document.getElementById("activeFlip");
+        if (el) el.classList.toggle("is-flipped", flipped);
+      }
+
+      function next() {
+        if (!cards.length) return;
+        index = (index + 1) % cards.length;
+        flipped = false;
+        render();
+      }
+
+      function prev() {
+        if (!cards.length) return;
+        index = (index - 1 + cards.length) % cards.length;
+        flipped = false;
+        render();
+      }
+
+      document.getElementById("btnNext").addEventListener("click", next);
+      document.getElementById("btnPrev").addEventListener("click", prev);
+      document.getElementById("btnFlip").addEventListener("click", toggleFlip);
+      document.getElementById("btnShuffle").addEventListener("click", function () {
+        cards = window.SiftFlashcards.shuffle(cards);
+        index = 0;
+        flipped = false;
+        render();
+      });
+
+      document.addEventListener("keydown", function (e) {
+        if (e.code === "Space") {
+          e.preventDefault();
+          toggleFlip();
+        } else if (e.code === "ArrowRight") {
+          next();
+        } else if (e.code === "ArrowLeft") {
+          prev();
+        }
+      });
+
+      window.addEventListener("storage", function (e) {
+        if (e.key === "sift_flashcards_v1") loadCards();
+      });
+
+      loadCards();
+    })();
+  </script>
+</body>
+</html>

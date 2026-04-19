@@ -1,0 +1,116 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Notes – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="workspace.html" class="nav-link">Workspace</a>
+        <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link active">Notes</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-notes">
+    <div class="container notes-layout">
+      <header class="page-head">
+        <h1>Saved notes</h1>
+        <p>Summaries you saved from the workspace. Deleting here only affects local storage.</p>
+      </header>
+
+      <section class="panel">
+        <div id="notesGrid" class="notes-grid" aria-live="polite"></div>
+        <p class="empty-state" id="notesEmpty">No saved summaries yet.</p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Your summaries stay in this browser unless you clear site data.</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      var grid = document.getElementById("notesGrid");
+      var empty = document.getElementById("notesEmpty");
+
+      function fmtDate(iso) {
+        try {
+          var d = new Date(iso);
+          return d.toLocaleString();
+        } catch (e) {
+          return "";
+        }
+      }
+
+      function escape(s) {
+        return String(s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function render() {
+        var items = window.SiftStorage.getSummaries();
+        grid.innerHTML = "";
+        if (!items.length) {
+          empty.hidden = false;
+          return;
+        }
+        empty.hidden = true;
+        items.forEach(function (note) {
+          var card = document.createElement("article");
+          card.className = "note-card";
+          var bullets = note.bullets.map(function (b) {
+            return "<li>" + escape(b) + "</li>";
+          }).join("");
+          card.innerHTML =
+            '<header class="note-card-head">' +
+              "<h2>" + escape(note.title) + "</h2>" +
+              '<time datetime="' + escape(note.createdAt) + '">' + fmtDate(note.createdAt) + "</time>" +
+            "</header>" +
+            '<ul class="bullet-list compact">' + bullets + "</ul>" +
+            '<footer class="note-card-foot">' +
+              '<button type="button" class="btn btn-ghost btn-danger btn-small" data-id="' + escape(note.id) + '">Delete</button>' +
+            "</footer>";
+          grid.appendChild(card);
+        });
+      }
+
+      grid.addEventListener("click", function (e) {
+        var btn = e.target.closest("button[data-id]");
+        if (!btn) return;
+        var id = btn.getAttribute("data-id");
+        window.SiftStorage.deleteSummary(id);
+        render();
+      });
+
+      window.addEventListener("storage", function (ev) {
+        if (ev.key === "sift_summaries_v1") render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Create account – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body class="auth-page">
+  <main class="auth-shell">
+    <div class="auth-card">
+      <a class="auth-logo" href="login.html">Sift</a>
+      <h1 class="auth-title">Create account</h1>
+      <p class="auth-sub">Stored only in this browser’s <code>localStorage</code>.</p>
+
+      <p id="signupMessage" class="form-msg" role="alert" hidden></p>
+
+      <form id="formSignup" class="auth-form" novalidate>
+        <div class="form-field">
+          <label class="field-label" for="signupUsername">Username</label>
+          <input class="input" type="text" id="signupUsername" name="username" autocomplete="username" required />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="signupEmail">Email</label>
+          <input class="input" type="email" id="signupEmail" name="email" autocomplete="email" required />
+        </div>
+        <div class="form-field">
+          <label class="field-label" for="signupPassword">Password</label>
+          <input class="input" type="password" id="signupPassword" name="password" autocomplete="new-password" required />
+          <span class="field-hint">At least 6 characters.</span>
+        </div>
+        <button type="submit" class="btn btn-primary auth-submit">Create account</button>
+      </form>
+
+      <p class="auth-footer">
+        Already have an account?
+        <a href="login.html">Sign in</a>
+      </p>
+    </div>
+  </main>
+
+  <script src="js/main.js"></script>
+</body>
+</html>

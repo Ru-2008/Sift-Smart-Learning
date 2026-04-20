@@ -16,8 +16,10 @@
         <a href="index.html" class="nav-link">Home</a>
         <a href="workspace.html" class="nav-link active">Workspace</a>
         <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="summary.html" class="nav-link">Summary</a>
         <a href="focus.html" class="nav-link">Focus</a>
         <a href="notes.html" class="nav-link">Notes</a>
+        <a href="profile.html" class="nav-link">Profile</a>
       </nav>
       <div class="header-actions">
         <span class="header-user" id="headerUser" hidden></span>
@@ -65,15 +67,10 @@
       <div class="workspace-columns">
         <section class="panel">
           <div class="panel-head">
-            <h2>Summary</h2>
-            <span class="badge" id="summaryBadge">Idle</span>
+            <h2>Summary Flow</h2>
           </div>
-          <div class="loading-overlay" id="summaryLoading" hidden>
-            <div class="spinner" aria-hidden="true"></div>
-            <p>Sifting sentences…</p>
-          </div>
-          <ul class="bullet-list" id="summaryList" aria-live="polite"></ul>
-          <p class="empty-state" id="summaryEmpty">No summary yet. Paste text and tap “Generate Summary”.</p>
+          <p class="empty-state">Summary now opens on a dedicated page.</p>
+          <p class="hint">Click “Generate Summary” to save input and continue to the Summary page.</p>
         </section>
 
         <section class="panel">
@@ -100,36 +97,22 @@
   <script>
     (function () {
       var textEl = document.getElementById("sourceText");
-      var listEl = document.getElementById("summaryList");
-      var emptySum = document.getElementById("summaryEmpty");
       var emptyFlash = document.getElementById("flashEmpty");
       var previewDeck = document.getElementById("previewDeck");
-      var summaryBadge = document.getElementById("summaryBadge");
       var flashBadge = document.getElementById("flashBadge");
-      var loading = document.getElementById("summaryLoading");
       var saveHint = document.getElementById("saveHint");
       var fetchHint = document.getElementById("fetchHint");
       var topicInput = document.getElementById("topicInput");
       var btnWiki = document.getElementById("btnWiki");
       var btnQuote = document.getElementById("btnQuote");
       var btnClearText = document.getElementById("btnClearText");
+      var btnSummary = document.getElementById("btnSummary");
 
       var currentBullets = [];
       var currentCards = [];
-      var isSummaryLoading = false;
 
       function setBadge(el, text) {
         el.textContent = text;
-      }
-
-      function showLoading() {
-        isSummaryLoading = true;
-        loading.hidden = false;
-      }
-
-      function hideLoading() {
-        isSummaryLoading = false;
-        loading.hidden = true;
       }
 
       function setFetchState(isLoading, message, isError) {
@@ -140,37 +123,13 @@
         fetchHint.classList.toggle("hint--error", !!isError);
       }
 
-      function animateTextareaLoad() {
-        textEl.classList.remove("content-loaded");
-        void textEl.offsetWidth;
-        textEl.classList.add("content-loaded");
-      }
-
       function clearWorkspaceUi() {
         textEl.value = "";
         currentBullets = [];
         currentCards = [];
-        listEl.innerHTML = "";
         previewDeck.innerHTML = "";
-        emptySum.hidden = false;
         emptyFlash.hidden = false;
-        setBadge(summaryBadge, "Idle");
         setBadge(flashBadge, "0 cards");
-        hideLoading();
-      }
-
-      function renderSummary(bullets) {
-        listEl.innerHTML = "";
-        if (!bullets.length) {
-          emptySum.hidden = false;
-          return;
-        }
-        emptySum.hidden = true;
-        bullets.forEach(function (b) {
-          var li = document.createElement("li");
-          li.textContent = b;
-          listEl.appendChild(li);
-        });
       }
 
       function escapeHtml(str) {
@@ -211,28 +170,27 @@
         }
       }
 
-      document.getElementById("btnSummary").addEventListener("click", function () {
+      function handleSummaryClick() {
         var raw = textEl.value.trim();
-        if (isSummaryLoading) return;
         if (!raw) {
-          setBadge(summaryBadge, "Needs text");
+          saveHint.textContent = "Paste text before generating a summary.";
           return;
         }
-        showLoading();
-        setBadge(summaryBadge, "Working…");
-        window.setTimeout(function () {
-          try {
-            currentBullets = window.SiftSummary.generate(raw);
-            renderSummary(currentBullets);
-            setBadge(summaryBadge, "Ready");
-          } catch (err) {
-            setBadge(summaryBadge, "Error");
-            saveHint.textContent = "Could not generate summary.";
-          } finally {
-            hideLoading();
-          }
-        }, 450);
-      });
+        try {
+          localStorage.setItem("summaryInput", raw);
+          localStorage.setItem("summaryPending", "1");
+          window.location.href = "summary.html";
+        } catch (err) {
+          console.error("[Summary] failed to queue input", err);
+          saveHint.textContent = "Unable to open summary page.";
+        }
+      }
+
+      if (!textEl || !btnSummary) {
+        console.error("[Summary] Required DOM nodes are missing.");
+      } else {
+        btnSummary.addEventListener("click", handleSummaryClick);
+      }
 
       document.getElementById("btnFlashcards").addEventListener("click", function () {
         var raw = textEl.value.trim();
@@ -240,8 +198,14 @@
           setBadge(flashBadge, "Needs text");
           return;
         }
-        currentCards = window.SiftFlashcards.generateFromText(raw);
-        renderPreview(currentCards);
+        try {
+          currentCards = window.SiftFlashcards.generateFromText(raw);
+          renderPreview(currentCards);
+          window.SiftStorage.incrementStat("flashcards", currentCards.length || 1);
+        } catch (err) {
+          console.error("[Flashcards] failed", err);
+          saveHint.textContent = "Could not generate flashcards.";
+        }
       });
 
       document.getElementById("btnSaveAll").addEventListener("click", function () {
@@ -291,7 +255,6 @@
           var extract = await window.SiftSummaryAPI.fetchWikipediaExtract(topic);
           textEl.value = extract;
           setFetchState(false, "Wikipedia content loaded.", false);
-          animateTextareaLoad();
         } catch (err) {
           setFetchState(false, err && err.message ? err.message : "Could not fetch topic.", true);
         }
@@ -309,7 +272,6 @@
           }
           textEl.value = quote;
           setFetchState(false, "Demo content loaded.", false);
-          animateTextareaLoad();
         } catch (err) {
           setFetchState(false, err && err.message ? err.message : "Could not fetch quote.", true);
         }

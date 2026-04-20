@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Profile – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="workspace.html" class="nav-link">Workspace</a>
+        <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="summary.html" class="nav-link">Summary</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="profile.html" class="nav-link active">Profile</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-profile">
+    <div class="container profile-layout">
+      <header class="page-head">
+        <h1>Profile</h1>
+        <p>Your local account details and learning stats.</p>
+      </header>
+
+      <section class="panel profile-card">
+        <div class="profile-row">
+          <span class="profile-key">Username</span>
+          <span class="profile-value" id="profileUsername">-</span>
+        </div>
+        <div class="profile-row">
+          <span class="profile-key">Email</span>
+          <span class="profile-value" id="profileEmail">-</span>
+        </div>
+        <hr class="profile-sep" />
+        <div class="profile-row">
+          <span class="profile-key">Summaries generated</span>
+          <span class="profile-value" id="statsSummaries">0</span>
+        </div>
+        <div class="profile-row">
+          <span class="profile-key">Flashcards created</span>
+          <span class="profile-value" id="statsFlashcards">0</span>
+        </div>
+        <div class="profile-actions">
+          <button type="button" class="btn btn-danger btn-ghost" id="btnResetStats">Reset Stats</button>
+        </div>
+        <p class="hint" id="statsHint" role="status" aria-live="polite"></p>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Profile data is stored only in this browser.</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script>
+    (function () {
+      var session = window.SiftAuth.getSession();
+      var usernameEl = document.getElementById("profileUsername");
+      var emailEl = document.getElementById("profileEmail");
+      var sumEl = document.getElementById("statsSummaries");
+      var flashEl = document.getElementById("statsFlashcards");
+      var hintEl = document.getElementById("statsHint");
+
+      function render() {
+        var stats = window.SiftStorage.getStats();
+        usernameEl.textContent = session && session.username ? session.username : "-";
+        emailEl.textContent = session && session.email ? session.email : "-";
+        sumEl.textContent = String(stats.summaries || 0);
+        flashEl.textContent = String(stats.flashcards || 0);
+      }
+
+      document.getElementById("btnResetStats").addEventListener("click", function () {
+        window.SiftStorage.resetStats();
+        render();
+        hintEl.textContent = "Stats reset.";
+        window.setTimeout(function () {
+          hintEl.textContent = "";
+        }, 2000);
+      });
+
+      window.addEventListener("storage", function (e) {
+        if (e.key === "stats" || e.key === "currentUser") render();
+      });
+
+      render();
+    })();
+  </script>
+</body>
+</html>

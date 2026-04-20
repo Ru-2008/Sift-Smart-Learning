@@ -187,7 +187,34 @@
     return data.content;
   }
 
+  /**
+   * Unified summary API used by workspace flow.
+   * Always returns an array for non-empty input.
+   */
+  function generateSummary(text) {
+    var raw = String(text || "").trim();
+    if (!raw) return [];
+
+    if (!window.SiftSummary || typeof window.SiftSummary.generate !== "function") {
+      throw new Error("Summary engine is unavailable.");
+    }
+
+    var bullets = window.SiftSummary.generate(raw);
+    if (!Array.isArray(bullets)) {
+      throw new Error("Summary engine returned invalid data.");
+    }
+
+    if (!bullets.length) {
+      // Fallback: never return empty for non-empty input.
+      var fallback = window.SiftSummary.splitSentences(raw).slice(0, 3);
+      return fallback.length ? fallback : [raw];
+    }
+
+    return bullets;
+  }
+
   window.SiftSummaryAPI = {
+    generateSummary: generateSummary,
     fetchWikipediaExtract: fetchWikipediaExtract,
     fetchRandomQuote: fetchRandomQuote
   };

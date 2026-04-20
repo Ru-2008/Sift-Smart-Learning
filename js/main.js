@@ -6,6 +6,7 @@
   var THEME_KEY = "sift_theme_v1";
   var SUMMARIES_KEY = "sift_summaries_v1";
   var FLASH_KEY = "sift_flashcards_v1";
+  var STATS_KEY = "stats";
 
   function safeParse(json, fallback) {
     try {
@@ -35,6 +36,27 @@
 
   function setFlashcards(items) {
     localStorage.setItem(FLASH_KEY, JSON.stringify(items));
+  }
+
+  function getStats() {
+    var stats = safeParse(localStorage.getItem(STATS_KEY) || "null", null);
+    if (!stats || typeof stats !== "object") {
+      return { summaries: 0, flashcards: 0 };
+    }
+    return {
+      summaries: Number(stats.summaries) || 0,
+      flashcards: Number(stats.flashcards) || 0
+    };
+  }
+
+  function setStats(stats) {
+    localStorage.setItem(
+      STATS_KEY,
+      JSON.stringify({
+        summaries: Number(stats.summaries) || 0,
+        flashcards: Number(stats.flashcards) || 0
+      })
+    );
   }
 
   window.SiftStorage = {
@@ -68,6 +90,22 @@
         })
       );
       setFlashcards(merged);
+    },
+    getStats: getStats,
+    incrementStat: function (key, amount) {
+      var stats = getStats();
+      var step = Number(amount);
+      if (!Number.isFinite(step)) step = 1;
+      if (key === "summaries" || key === "flashcards") {
+        stats[key] = Math.max(0, (Number(stats[key]) || 0) + step);
+        setStats(stats);
+      }
+      return stats;
+    },
+    resetStats: function () {
+      var empty = { summaries: 0, flashcards: 0 };
+      setStats(empty);
+      return empty;
     }
   };
 

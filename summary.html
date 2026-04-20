@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Summary – Sift</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <script src="js/auth.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="logo" href="index.html">Sift</a>
+      <nav class="nav" aria-label="Primary">
+        <a href="index.html" class="nav-link">Home</a>
+        <a href="workspace.html" class="nav-link">Workspace</a>
+        <a href="flashcards.html" class="nav-link">Flashcards</a>
+        <a href="summary.html" class="nav-link active">Summary</a>
+        <a href="focus.html" class="nav-link">Focus</a>
+        <a href="notes.html" class="nav-link">Notes</a>
+        <a href="profile.html" class="nav-link">Profile</a>
+      </nav>
+      <div class="header-actions">
+        <span class="header-user" id="headerUser" hidden></span>
+        <button type="button" class="btn btn-ghost btn-small" id="btnLogout">Log out</button>
+        <button type="button" class="theme-toggle" id="themeToggle" aria-label="Toggle dark mode"></button>
+      </div>
+    </div>
+  </header>
+
+  <main id="main" class="page-summary">
+    <div class="container summary-layout">
+      <header class="page-head">
+        <h1>Summary</h1>
+        <p>Generated instantly from your saved input.</p>
+      </header>
+
+      <section class="panel summary-card">
+        <ul class="bullet-list" id="summaryList"></ul>
+        <p class="empty-state" id="summaryMessage">No content provided</p>
+        <div class="profile-actions">
+          <a class="btn btn-secondary" href="workspace.html">Back to Workspace</a>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>Summary is generated locally in your browser.</span>
+    </div>
+  </footer>
+
+  <script src="js/main.js"></script>
+  <script src="js/summary.js"></script>
+  <script>
+    (function () {
+      var listEl = document.getElementById("summaryList");
+      var messageEl = document.getElementById("summaryMessage");
+
+      function setMessage(text) {
+        messageEl.textContent = text;
+        messageEl.hidden = false;
+      }
+
+      try {
+        var raw = localStorage.getItem("summaryInput") || "";
+        var text = raw.trim();
+        if (!text) {
+          setMessage("No content provided");
+          return;
+        }
+
+        var bullets = window.SiftSummaryAPI.generateSummary(text);
+        if (!Array.isArray(bullets) || !bullets.length) {
+          throw new Error("Summary output is empty");
+        }
+
+        listEl.innerHTML = "";
+        bullets.forEach(function (b) {
+          var li = document.createElement("li");
+          li.textContent = b;
+          listEl.appendChild(li);
+        });
+        messageEl.hidden = true;
+
+        if (localStorage.getItem("summaryPending") === "1") {
+          window.SiftStorage.incrementStat("summaries", 1);
+          localStorage.removeItem("summaryPending");
+        }
+      } catch (err) {
+        console.error("[Summary page] generation failed", err);
+        setMessage("Unable to generate summary");
+      }
+    })();
+  </script>
+</body>
+</html>
